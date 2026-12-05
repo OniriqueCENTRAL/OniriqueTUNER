@@ -53,6 +53,13 @@ else()
     set(ONIRIQUE_TUNER_CODE Otn1)
 endif()
 
+# AAX (Pro Tools) : seulement si on le demande (cmake -DONIRIQUE_AAX=ON), avec le SDK AAX embarqué par JUCE.
+# Pro Tools n'ouvre le .aaxplugin qu'une fois signé avec les outils PACE.
+option(ONIRIQUE_AAX "Compiler aussi le format AAX" OFF)
+if(ONIRIQUE_AAX)
+    list(APPEND ONIRIQUE_FORMATS AAX)
+endif()
+
 juce_add_plugin(OniriqueTuner
     COMPANY_NAME                "Onirique"
     PLUGIN_MANUFACTURER_CODE    Onrq
