@@ -194,6 +194,15 @@ build-tests/Release/engine_test.exe Tests/out --minor=Bb "chemin/prise.wav"
 # mesures parties sur une autre note)
 build-tests/Release/engine_test.exe diagnostic --minor=Bb "chemin/prise.wav"
 
+# algorithme VOCALBOX : même sortie que le TUNER de VOCALBOX (références dans Tests/vocalbox_reference)
+build-tests/Release/vocalbox_equivalence.exe
+# changer d'algorithme pendant la lecture (allocations, clics, niveau, notes MIDI) ; --bench : coût par bloc ;
+# --in=prise.f32 : sur une vraie prise ; --out=dossier : les bascules rendues, pour les écouter
+build-tests/Release/algorithm_switch_test.exe
+build-tests/Release/algorithm_switch_test.exe --bench
+# réécrire les références : avec les sources originales de VOCALBOX (voir Tests/make_vocalbox_reference.cpp)
+cmake -S Tests -B build-tests -DVOCALBOX_TUNE_DIR=chemin/Source/DSP/tune
+
 # rendu de l'interface dans une image, sans DAW
 cmake --build build --config Release --target OniriqueTunerSnapshot
 build/Release/OniriqueTunerSnapshot.exe apercu.png 1.0 hq vocoder
@@ -206,7 +215,8 @@ build/OniriqueTunerHostTest_artefacts/Release/OniriqueTunerHostTest.exe "build/O
 ## Structure
 
 ```
-Source/DSP/          moteur audio, indépendant de JUCE
+Source/DSP/          moteur audio, indépendant de JUCE ; AlgorithmSwitch : choix de l'algorithme de correction
+Source/DSP/vocalbox/ l'algorithme de correction de VOCALBOX (copie exacte du commit 77b3bf4)
 Source/GUI/          charte (Theme.h), pièces de l'instrument (Instrument.h), contrôles, afficheurs, habillage
 Source/GUI/Assets/   sigil et polices du site
 Source/Plugin*.cpp   liaison avec le DAW, paramètres, interface

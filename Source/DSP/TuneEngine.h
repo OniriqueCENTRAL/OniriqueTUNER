@@ -26,6 +26,7 @@ struct EngineParams
     float humanize = 0.0f;               // 0..1
     float sustain = 0.0f;                // -1..1 (voir CorrectorParams)
     float amount = 1.0f;                 // 0..1 : part de l'écart à la note rattrapée
+    float snapAheadMs = 0.0f;            // 0..3 : algorithme VOCALBOX seulement, avec Retune à 0 (voir CorrectionAlgorithms.h)
     float vibrato = 0.0f;                // -1..1
     VibratoParams createdVibrato;        // vibrato ajouté (bouton VIBRATO)
     bool formant = false;                // true = formants préservés, false = son classique

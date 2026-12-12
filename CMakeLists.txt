@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(OniriqueTuner VERSION 1.3.1)
+project(OniriqueTuner VERSION 1.4.0)
 
 # Windows : le runtime C++ À L'INTÉRIEUR du plugin (/MT). Sinon le plugin utilise le MSVCP140.dll déjà chargé par le
 # DAW ; s'il est plus ancien que le compilateur (Cubase), le plugin plante au scan et finit sur la liste de blocage.
@@ -93,6 +93,16 @@ target_sources(OniriqueTuner PRIVATE
     Source/DSP/TuneEngine.cpp
     Source/DSP/Vocoder.h
     Source/DSP/Vocoder.cpp
+    Source/DSP/CorrectionAlgorithms.h
+    Source/DSP/CorrectionAlgorithms.cpp
+    Source/DSP/AlgorithmSwitch.h
+    Source/DSP/AlgorithmSwitch.cpp
+    Source/DSP/vocalbox/PitchDetector.h
+    Source/DSP/vocalbox/PitchDetector.cpp
+    Source/DSP/vocalbox/PitchCorrector.h
+    Source/DSP/vocalbox/PitchCorrector.cpp
+    Source/DSP/vocalbox/TuneEngine.h
+    Source/DSP/vocalbox/TuneEngine.cpp
     Source/GUI/Theme.h
     Source/GUI/Instrument.h
     Source/GUI/TunerLookAndFeel.h

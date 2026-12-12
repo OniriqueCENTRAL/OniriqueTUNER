@@ -184,6 +184,7 @@ public:
     explicit Content (OniriqueTunerProcessor& p)
         : tuner (p),
           modeSwitch (*p.apvts.getParameter (ids::mode), { "LIVE", "HQ" }),
+          algorithmSwitch (*p.apvts.getParameter (ids::algorithm), { "ONIRIQUE", "VOCALBOX" }),
           power (*p.apvts.getParameter (ids::bypass), "ON", "OFF", true),
           hardTuneButton (*p.apvts.getParameter (ids::hardTune), "HARD TUNE", "HARD TUNE"),
           notes (p.apvts, [&p] { return p.getNoteMask(); }),
@@ -200,6 +201,7 @@ public:
           amount (p.apvts, ids::amount, "Amount"),
           vibrato (p.apvts, ids::vibrato, "Natural Vibrato", true),
           mix (p.apvts, ids::mix, "Mix"),
+          snapAhead (p.apvts, ids::snapAhead, "Snap Ahead"),
           vibratoButton (p.apvts.getRawParameterValue (ids::vibOn)),
           vibratoPanel (p.apvts)
     {
@@ -223,8 +225,15 @@ public:
 
         for (auto* child : std::initializer_list<juce::Component*> { &dial, &trace, &modeSwitch, &latency, &power, &hardTuneButton, &inputBox, &keyBox, &scaleBox,
                                                                       &notes, &formantButton, &throat, &transpose, &detune, &vocoderButton,
-                                                                      &voicingBox, &blend, &tracking, &retune, &flex, &sustain, &vibrato, &amount, &mix })
+                                                                      &voicingBox, &blend, &tracking, &retune, &flex, &sustain, &vibrato, &amount, &mix,
+                                                                      &algorithmSwitch })
             addAndMakeVisible (child);
+        addChildComponent (snapAhead);   // à la place d'Amount, avec l'algorithme VOCALBOX
+
+        algorithmSwitch.setTooltip (juce::String::fromUTF8 ("Algorithme de correction. ONIRIQUE : celui d'ONIRIQUE TUNER. VOCALBOX : celui du TUNER de "
+                                                            "VOCALBOX, plus proche d'Auto-Tune Pro à Retune 0 (Sustain et Amount n'y agissent pas ; "
+                                                            "SNAP AHEAD, à Retune 0, fait basculer la note sur la voix jusqu'à 3 ms plus tôt). "
+                                                            "Changer pendant la lecture se fait en fondu, sans clic."));
         power.setVisible (false);   // marche / arrêt : IN dans la barre « Nuit »
 
         addAndMakeVisible (vibratoButton);
@@ -276,11 +285,30 @@ public:
         const bool natural = ! tuner.isHardTuneOn();
         if (natural != flex.isEnabled())
         {
-            for (auto* knob : { &retune, &flex, &sustain, &vibrato })
+            for (auto* knob : { &retune, &flex, &vibrato })
             {
                 knob->setEnabled (natural);
                 knob->setAlpha (natural ? 1.0f : 0.4f);
             }
+        }
+
+        // Algorithme VOCALBOX : Sustain et Amount n'existent pas dans ce moteur ; SNAP AHEAD prend la place d'Amount et
+        // n'agit qu'à Retune 0.
+        const bool vocalbox = tuner.getAlgorithm() == (int) onirique::tune::Algorithm::vocalbox;
+        const auto setLive = [] (Knob& knob, bool live)
+        {
+            if (live != knob.isEnabled())
+            {
+                knob.setEnabled (live);
+                knob.setAlpha (live ? 1.0f : 0.4f);
+            }
+        };
+        setLive (sustain, natural && ! vocalbox);
+        setLive (snapAhead, natural && tuner.isRetuneAtZero());
+        if (vocalbox != snapAhead.isVisible())
+        {
+            snapAhead.setVisible (vocalbox);
+            amount.setVisible (! vocalbox);
         }
 
         // Les réglages du vocodeur s'éclairent quand il est en marche.
@@ -323,7 +351,7 @@ public:
 
         int width = 112;
         int x = right - 116 - 8 - width;
-        const bool compact = (float) x < brandRight + 12.0f;
+        const bool compact = (float) x < std::max (brandRight, (float) algorithmSwitch.getRight()) + 12.0f;
         if (compact)
         {
             width = 80;
@@ -364,6 +392,7 @@ private:
         power.setBounds (868, 17, 72, 32);   // la place du bouton ⋯ (couleur de l'interface) à droite
         latency.setBounds (738, 17, 122, 32);
         modeSwitch.setBounds (590, 17, 140, 32);
+        algorithmSwitch.setBounds (34, 17, 236, 32);   // au-dessus de la colonne SOURCE
 
         // SOURCE
         inputBox.setBounds (34, 110, 236, 32);
@@ -394,6 +423,7 @@ private:
         sustain.setBounds (448, 482, 150, 156);
         vibrato.setBounds (602, 482, 150, 156);
         amount.setBounds (764, 500, 104, 120);
+        snapAhead.setBounds (764, 500, 104, 120);
         mix.setBounds (874, 500, 104, 120);
     }
 
@@ -432,7 +462,7 @@ private:
 
     TunerDial dial;
     PitchTrace trace;
-    ChoiceSwitch modeSwitch;
+    ChoiceSwitch modeSwitch, algorithmSwitch;
     Chip latency;
     LedButton power, hardTuneButton;
     juce::ComboBox inputBox, keyBox, scaleBox;
@@ -444,7 +474,7 @@ private:
     juce::ComboBox voicingBox;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> voicingAttachment;
     Fader blend;
-    Knob tracking, retune, flex, sustain, vibrato, amount, mix;
+    Knob tracking, retune, flex, sustain, vibrato, amount, mix, snapAhead;
     VibratoButton vibratoButton;
     ClickCatcher catcher;
     VibratoPanel vibratoPanel;

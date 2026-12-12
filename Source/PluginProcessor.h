@@ -1,6 +1,6 @@
 #pragma once
 
-#include "DSP/TuneEngine.h"
+#include "DSP/AlgorithmSwitch.h"
 #include "License/LicenseGuard.h"
 #include "GUI/OniriquePresets.h"
 
@@ -63,7 +63,11 @@ public:
     /** Le vocodeur est-il en marche ? (pour l'affichage) */
     bool isVocoderOn() const noexcept { return vocoder->load() > 0.5f; }
     bool isHardTuneOn() const noexcept { return hardTune->load() > 0.5f; }
+    bool isRetuneAtZero() const noexcept { return retune->load() <= 0.0f; }
     bool isCreatedVibratoOn() const noexcept { return vibOn->load() > 0.5f; }
+
+    /** L'algorithme de correction choisi (voir onirique::tune::Algorithm). */
+    int getAlgorithm() const noexcept { return juce::jlimit (0, onirique::tune::numAlgorithms - 1, juce::roundToInt (algorithm->load())); }
 
     /** Taille de l'interface (1 = taille de base), mémorisée avec le projet. */
     float getEditorScale() const noexcept { return editorScale.load(); }
@@ -79,7 +83,7 @@ private:
     void parameterChanged (const juce::String& parameterId, float newValue) override;
     void timerCallback() override;
 
-    onirique::tune::TuneEngine engine;
+    onirique::tune::AlgorithmSwitch engine;   // les algorithmes de correction, et la bascule de l'un à l'autre
 
     std::atomic<float>* mode = nullptr;
     std::atomic<float>* input = nullptr;
@@ -91,6 +95,8 @@ private:
     std::atomic<float>* humanize = nullptr;
     std::atomic<float>* sustain = nullptr;
     std::atomic<float>* amount = nullptr;
+    std::atomic<float>* algorithm = nullptr;
+    std::atomic<float>* snapAhead = nullptr;
     std::atomic<float>* vibrato = nullptr;
     std::atomic<float>* formant = nullptr;
     std::atomic<float>* throat = nullptr;

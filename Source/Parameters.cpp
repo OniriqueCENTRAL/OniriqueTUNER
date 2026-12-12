@@ -1,5 +1,6 @@
 #include "Parameters.h"
 
+#include "DSP/CorrectionAlgorithms.h"
 #include "DSP/Scales.h"
 #include "DSP/TuneEngine.h"
 #include "DSP/Vocoder.h"
@@ -128,6 +129,16 @@ juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
                                              return std::abs (v) < 0.5f ? juce::String ("0 %") : (v < 0.0f ? "Humanize " : "Steady ") + amount;
                                          })));
     layout.add (std::make_unique<Float> (juce::ParameterID { id::amount, 1 }, "Amount", Range (0.0f, 100.0f, 0.1f), 100.0f, percent));
+
+    // Ajouts de la 1.4.0, à la fin : les projets et les automations existants ne bougent pas, et s'ouvrent sur
+    // l'algorithme d'ONIRIQUE TUNER.
+    juce::StringArray algorithms;
+    for (const auto* name : tune::algorithmNames)
+        algorithms.add (name);
+    layout.add (std::make_unique<Choice> (juce::ParameterID { id::algorithm, 1 }, "Algorithm", algorithms, 0));
+    layout.add (std::make_unique<Float> (juce::ParameterID { id::snapAhead, 1 }, "Snap Ahead",
+                                         Range (0.0f, tune::VocalBoxAlgorithm::maxSnapAheadMs, 0.01f), 0.0f,
+                                         withText ([] (float v) { return juce::String (v, 2) + " ms"; })));
 
     return layout;
 }

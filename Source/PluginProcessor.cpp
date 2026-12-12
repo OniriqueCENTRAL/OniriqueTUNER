@@ -5,7 +5,7 @@
 #include "PluginEditor.h"
 
 namespace ids = onirique::params::id;
-using onirique::tune::TuneEngine;
+using onirique::tune::AlgorithmSwitch;
 
 OniriqueTunerProcessor::OniriqueTunerProcessor()
     : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true)
@@ -22,6 +22,8 @@ OniriqueTunerProcessor::OniriqueTunerProcessor()
     humanize = apvts.getRawParameterValue (ids::humanize);
     sustain = apvts.getRawParameterValue (ids::sustain);
     amount = apvts.getRawParameterValue (ids::amount);
+    algorithm = apvts.getRawParameterValue (ids::algorithm);
+    snapAhead = apvts.getRawParameterValue (ids::snapAhead);
     vibrato = apvts.getRawParameterValue (ids::vibrato);
     formant = apvts.getRawParameterValue (ids::formant);
     throat = apvts.getRawParameterValue (ids::throat);
@@ -76,11 +78,11 @@ bool OniriqueTunerProcessor::isBusesLayoutSupported (const BusesLayout& layouts)
     return layouts.getMainInputChannelSet() == out;
 }
 
-void OniriqueTunerProcessor::prepareToPlay (double sampleRate, int)
+void OniriqueTunerProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
-    // Les réglages d'abord : le moteur démarre directement dans le bon mode.
-    engine.setParams (readParams());
-    engine.prepare (sampleRate);
+    // Les réglages d'abord : le moteur démarre directement dans le bon mode, avec le bon algorithme.
+    engine.setParams (readParams(), getAlgorithm());
+    engine.prepare (sampleRate, samplesPerBlock);
     setLatencySamples (engine.getLatencySamples());
 
    #if ! ONIRIQUE_TEST_BUILD
@@ -101,9 +103,10 @@ void OniriqueTunerProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
     if (buffer.getNumChannels() == 0 || buffer.getNumSamples() == 0)
         return;
 
-    engine.setParams (readParams());
+    // Un autre algorithme choisi : la bascule se fait dans le moteur, en fondu (voir DSP/AlgorithmSwitch.h).
+    engine.setParams (readParams(), getAlgorithm());
     engine.process (buffer.getArrayOfWritePointers(),
-                    juce::jmin (TuneEngine::maxChannels, buffer.getNumChannels()),
+                    juce::jmin (AlgorithmSwitch::maxChannels, buffer.getNumChannels()),
                     buffer.getNumSamples());
 
     // Vocodeur actif : les notes tirées de la voix sortent aussi en MIDI.
@@ -160,6 +163,7 @@ onirique::tune::EngineParams OniriqueTunerProcessor::readParams() const noexcept
     p.humanize = humanize->load() * 0.01f;
     p.sustain = sustain->load() * 0.01f;
     p.amount = amount->load() * 0.01f;
+    p.snapAheadMs = snapAhead->load();
     p.vibrato = vibrato->load() / 12.0f;
     p.createdVibrato.on = vibOn->load() > 0.5f;
     p.createdVibrato.shape = juce::roundToInt (vibShape->load());
@@ -201,7 +205,9 @@ int OniriqueTunerProcessor::wantedLatency() const noexcept
     if (sampleRate <= 0.0)
         return 0;
 
-    return TuneEngine::latencyFor (sampleRate, mode->load() > 0.5f, juce::roundToInt (input->load()));
+    // Les deux algorithmes ont la même latence (Tests/vocalbox_equivalence.cpp le vérifie) : changer d'algorithme
+    // ne la change pas, et les deux sorties restent alignées pendant le fondu.
+    return AlgorithmSwitch::latencyFor (sampleRate, mode->load() > 0.5f, juce::roundToInt (input->load()), getAlgorithm());
 }
 
 double OniriqueTunerProcessor::getLatencyMs() const noexcept
