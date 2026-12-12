@@ -184,7 +184,7 @@ public:
     explicit Content (OniriqueTunerProcessor& p)
         : tuner (p),
           modeSwitch (*p.apvts.getParameter (ids::mode), { "LIVE", "HQ" }),
-          algorithmSwitch (*p.apvts.getParameter (ids::algorithm), { "ONIRIQUE", "VOCALBOX" }),
+          algorithmSwitch (*p.apvts.getParameter (ids::algorithm), { onirique::tune::algorithmNames[0], onirique::tune::algorithmNames[1] }),
           power (*p.apvts.getParameter (ids::bypass), "ON", "OFF", true),
           hardTuneButton (*p.apvts.getParameter (ids::hardTune), "HARD TUNE", "HARD TUNE"),
           notes (p.apvts, [&p] { return p.getNoteMask(); }),
@@ -230,7 +230,7 @@ public:
             addAndMakeVisible (child);
         addChildComponent (snapAhead);   // à la place d'Amount, avec l'algorithme VOCALBOX
 
-        algorithmSwitch.setTooltip (juce::String::fromUTF8 ("Algorithme de correction. ONIRIQUE : celui d'ONIRIQUE TUNER. VOCALBOX : celui du TUNER de "
+        algorithmSwitch.setTooltip (juce::String::fromUTF8 ("Algorithme de correction. ONIRIQUE : celui d'ONIRIQUE TUNER. NEW : celui du TUNER de "
                                                             "VOCALBOX, plus proche d'Auto-Tune Pro à Retune 0 (Sustain et Amount n'y agissent pas ; "
                                                             "SNAP AHEAD, à Retune 0, fait basculer la note sur la voix jusqu'à 3 ms plus tôt). "
                                                             "Changer pendant la lecture se fait en fondu, sans clic."));

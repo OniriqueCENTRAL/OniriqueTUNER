@@ -13,11 +13,11 @@ namespace onirique::tune
 enum class Algorithm
 {
     onirique = 0,   // le moteur d'ONIRIQUE TUNER (par défaut)
-    vocalbox = 1    // le moteur du TUNER de VOCALBOX, dernière version (77b3bf4)
+    vocalbox = 1    // « NEW » dans l'interface : le moteur du TUNER de VOCALBOX, dernière version (77b3bf4)
 };
 
 constexpr int numAlgorithms = 2;
-constexpr const char* algorithmNames[numAlgorithms] = { "ONIRIQUE", "VOCALBOX" };
+constexpr const char* algorithmNames[numAlgorithms] = { "ONIRIQUE", "NEW" };   // NEW : l'algorithme de VOCALBOX
 
 /** Ce que doit savoir faire un algorithme de correction pour prendre place dans le plugin : mêmes réglages
     (EngineParams), même traitement en place, mêmes notes pour le vocodeur et mêmes mesures pour l'affichage.
