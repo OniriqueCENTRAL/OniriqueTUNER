@@ -70,8 +70,8 @@ private:
     void handOver (int sampleOffset) noexcept;
     void follow (float before, float after) noexcept;
 
-    OniriqueAlgorithm onirique;
-    VocalBoxAlgorithm vocalbox;
+    VocalBoxAlgorithm vocalboxAlgorithm;
+    NextAlgorithm nextAlgorithm;
     std::array<CorrectionAlgorithm*, numAlgorithms> algorithms;
 
     EngineParams params;

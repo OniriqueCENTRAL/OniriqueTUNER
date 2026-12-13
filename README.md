@@ -200,6 +200,8 @@ build-tests/Release/vocalbox_equivalence.exe
 # --in=prise.f32 : sur une vraie prise ; --out=dossier : les bascules rendues, pour les écouter
 build-tests/Release/algorithm_switch_test.exe
 build-tests/Release/algorithm_switch_test.exe --bench
+# NEW face à ONIRIQUE : marche ajoutée aux changements de note, justesse des notes tenues, niveau
+build-tests/Release/next_test.exe
 # réécrire les références : avec les sources originales de VOCALBOX (voir Tests/make_vocalbox_reference.cpp)
 cmake -S Tests -B build-tests -DVOCALBOX_TUNE_DIR=chemin/Source/DSP/tune
 
@@ -216,7 +218,8 @@ build/OniriqueTunerHostTest_artefacts/Release/OniriqueTunerHostTest.exe "build/O
 
 ```
 Source/DSP/          moteur audio, indépendant de JUCE ; AlgorithmSwitch : choix de l'algorithme de correction
-Source/DSP/vocalbox/ l'algorithme de correction de VOCALBOX (copie exacte du commit 77b3bf4)
+Source/DSP/vocalbox/ algorithme ONIRIQUE (par défaut) : la correction de VOCALBOX (copie exacte du commit 77b3bf4)
+Source/DSP/next/     algorithme NEW : la même, changements de note en S et voix moins figée
 Source/GUI/          charte (Theme.h), pièces de l'instrument (Instrument.h), contrôles, afficheurs, habillage
 Source/GUI/Assets/   sigil et polices du site
 Source/Plugin*.cpp   liaison avec le DAW, paramètres, interface

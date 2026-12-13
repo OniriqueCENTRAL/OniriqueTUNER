@@ -198,7 +198,6 @@ public:
           retune (p.apvts, ids::retune, "Retune Speed"),
           flex (p.apvts, ids::flex, "Flex-Tune"),
           sustain (p.apvts, ids::sustain, "Sustain", true),
-          amount (p.apvts, ids::amount, "Amount"),
           vibrato (p.apvts, ids::vibrato, "Natural Vibrato", true),
           mix (p.apvts, ids::mix, "Mix"),
           snapAhead (p.apvts, ids::snapAhead, "Snap Ahead"),
@@ -225,14 +224,16 @@ public:
 
         for (auto* child : std::initializer_list<juce::Component*> { &dial, &trace, &modeSwitch, &latency, &power, &hardTuneButton, &inputBox, &keyBox, &scaleBox,
                                                                       &notes, &formantButton, &throat, &transpose, &detune, &vocoderButton,
-                                                                      &voicingBox, &blend, &tracking, &retune, &flex, &sustain, &vibrato, &amount, &mix,
+                                                                      &voicingBox, &blend, &tracking, &retune, &flex, &sustain, &vibrato, &snapAhead, &mix,
                                                                       &algorithmSwitch })
             addAndMakeVisible (child);
-        addChildComponent (snapAhead);   // à la place d'Amount, avec l'algorithme VOCALBOX
+        // Les deux algorithmes (ONIRIQUE et NEW) partent du TUNER de VOCALBOX : Sustain n'y agit pas, SNAP AHEAD remplace Amount.
+        sustain.setEnabled (false);
+        sustain.setAlpha (0.4f);
 
-        algorithmSwitch.setTooltip (juce::String::fromUTF8 ("Algorithme de correction. ONIRIQUE : celui d'ONIRIQUE TUNER. NEW : celui du TUNER de "
-                                                            "VOCALBOX, plus proche d'Auto-Tune Pro à Retune 0 (Sustain et Amount n'y agissent pas ; "
-                                                            "SNAP AHEAD, à Retune 0, fait basculer la note sur la voix jusqu'à 3 ms plus tôt). "
+        algorithmSwitch.setTooltip (juce::String::fromUTF8 ("Algorithme de correction. ONIRIQUE : la correction du TUNER de VOCALBOX, la plus proche d'Auto-Tune Pro à Retune 0. "
+                                                            "NEW : la même, avec des changements de note en douceur et une voix moins figée. "
+                                                            "SNAP AHEAD, à Retune 0, fait basculer la note sur la voix jusqu'à 3 ms plus tôt. "
                                                             "Changer pendant la lecture se fait en fondu, sans clic."));
         power.setVisible (false);   // marche / arrêt : IN dans la barre « Nuit »
 
@@ -292,9 +293,6 @@ public:
             }
         }
 
-        // Algorithme VOCALBOX : Sustain et Amount n'existent pas dans ce moteur ; SNAP AHEAD prend la place d'Amount et
-        // n'agit qu'à Retune 0.
-        const bool vocalbox = tuner.getAlgorithm() == (int) onirique::tune::Algorithm::vocalbox;
         const auto setLive = [] (Knob& knob, bool live)
         {
             if (live != knob.isEnabled())
@@ -303,13 +301,7 @@ public:
                 knob.setAlpha (live ? 1.0f : 0.4f);
             }
         };
-        setLive (sustain, natural && ! vocalbox);
         setLive (snapAhead, natural && tuner.isRetuneAtZero());
-        if (vocalbox != snapAhead.isVisible())
-        {
-            snapAhead.setVisible (vocalbox);
-            amount.setVisible (! vocalbox);
-        }
 
         // Les réglages du vocodeur s'éclairent quand il est en marche.
         const bool vocoding = tuner.isVocoderOn();
@@ -422,7 +414,6 @@ private:
         flex.setBounds (294, 482, 150, 156);
         sustain.setBounds (448, 482, 150, 156);
         vibrato.setBounds (602, 482, 150, 156);
-        amount.setBounds (764, 500, 104, 120);
         snapAhead.setBounds (764, 500, 104, 120);
         mix.setBounds (874, 500, 104, 120);
     }
@@ -474,7 +465,7 @@ private:
     juce::ComboBox voicingBox;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> voicingAttachment;
     Fader blend;
-    Knob tracking, retune, flex, sustain, vibrato, amount, mix, snapAhead;
+    Knob tracking, retune, flex, sustain, vibrato, mix, snapAhead;
     VibratoButton vibratoButton;
     ClickCatcher catcher;
     VibratoPanel vibratoPanel;

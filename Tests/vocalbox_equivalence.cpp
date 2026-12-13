@@ -139,34 +139,18 @@ int main()
             check (d <= tolerance, what);
         }
 
-        // 3. Par la bascule du plugin, VOCALBOX choisi dès le départ.
+        // 3. Par la bascule du plugin, ONIRIQUE (le TUNER de VOCALBOX) choisi dès le départ.
         {
-            AlgorithmSwitch s;
-            s.setParams (p, (int) Algorithm::vocalbox);
-            s.prepare (vbcases::sampleRate, vbcases::blockSize);
-            auto left = input, right = input;
-            run (left, &right, { true }, [&] (float** ch, int numCh, int n) { s.setParams (p, (int) Algorithm::vocalbox); s.process (ch, numCh, n); });
-            const double d = maxDifference (left, reference);
-            std::snprintf (what, sizeof (what), "bascule du plugin réglée sur VOCALBOX : écart max %.3g", d);
-            check (d <= tolerance, what);
-        }
-
-        // 4. L'algorithme ONIRIQUE (par défaut) passe par la bascule sans changer d'un bit.
-        {
-            TuneEngine bare;
-            bare.setParams (p);
-            bare.prepare (vbcases::sampleRate);
-            auto expected = input, expectedRight = input;
-            run (expected, &expectedRight, { true }, [&] (float** ch, int numCh, int n) { bare.setParams (p); bare.process (ch, numCh, n); });
-
             AlgorithmSwitch s;
             s.setParams (p, (int) Algorithm::onirique);
             s.prepare (vbcases::sampleRate, vbcases::blockSize);
             auto left = input, right = input;
             run (left, &right, { true }, [&] (float** ch, int numCh, int n) { s.setParams (p, (int) Algorithm::onirique); s.process (ch, numCh, n); });
-            check (maxDifference (left, expected) == 0.0 && maxDifference (right, expectedRight) == 0.0,
-                   "algorithme ONIRIQUE par la bascule : identique au moteur d'ONIRIQUE TUNER");
+            const double d = maxDifference (left, reference);
+            std::snprintf (what, sizeof (what), "bascule du plugin réglée sur ONIRIQUE (VOCALBOX) : écart max %.3g", d);
+            check (d <= tolerance, what);
         }
+
     }
 
     // La latence : la même pour les deux algorithmes, à toutes les fréquences et dans tous les modes.
@@ -175,9 +159,9 @@ int main()
     for (double fs : { 22050.0, 44100.0, 48000.0, 88200.0, 96000.0, 176400.0, 192000.0 })
         for (bool hq : { false, true })
             for (int type = 0; type < TuneEngine::numInputTypes; ++type)
-                same = same && OniriqueAlgorithm::latencyFor (fs, hq, type) == VocalBoxAlgorithm::latencyFor (fs, hq, type)
+                same = same && NextAlgorithm::latencyFor (fs, hq, type) == VocalBoxAlgorithm::latencyFor (fs, hq, type)
                             && AlgorithmSwitch::latencyFor (fs, hq, type, 0) == AlgorithmSwitch::latencyFor (fs, hq, type, 1);
-    check (same, "même latence pour ONIRIQUE et VOCALBOX (7 fréquences, LIVE / HQ, 5 registres)");
+    check (same, "même latence pour ONIRIQUE et NEW (7 fréquences, LIVE / HQ, 5 registres)");
 
     std::printf (failures == 0 ? "\nTous les essais passent.\n" : "\n%d essai(s) en échec.\n", failures);
     return failures == 0 ? 0 : 1;

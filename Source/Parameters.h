@@ -42,7 +42,7 @@ namespace id
     inline constexpr const char* sustain = "sustain";   // partie tenue des notes : plus libre (< 0) ou plus droite (> 0)
     inline constexpr const char* amount  = "amount";    // part de l'écart à la note que la correction rattrape
 
-    inline constexpr const char* algorithm = "algorithm";   // algorithme de correction : ONIRIQUE (par défaut) / VOCALBOX
+    inline constexpr const char* algorithm = "algorithm";   // algorithme de correction : ONIRIQUE (par défaut, le TUNER de VOCALBOX) / NEW
     inline constexpr const char* snapAhead = "snapAhead";   // VOCALBOX, à Retune 0 : la note bascule sur la voix quelques ms plus loin
 }
 

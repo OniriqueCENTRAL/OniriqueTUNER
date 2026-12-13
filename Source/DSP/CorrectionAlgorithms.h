@@ -2,6 +2,7 @@
 
 #include "TuneEngine.h"
 #include "vocalbox/TuneEngine.h"
+#include "next/TuneEngine.h"
 
 #include <array>
 
@@ -12,12 +13,12 @@ namespace onirique::tune
     projets : en ajouter un se fait à la fin. */
 enum class Algorithm
 {
-    onirique = 0,   // le moteur d'ONIRIQUE TUNER (par défaut)
-    vocalbox = 1    // « NEW » dans l'interface : le moteur du TUNER de VOCALBOX, dernière version (77b3bf4)
+    onirique = 0,   // par défaut : le moteur du TUNER de VOCALBOX (77b3bf4), « NEW » en 1.4.0, qui remplace l’ancien moteur
+    next = 1        // « NEW » : le même, avec des transitions de note en douceur et une voix moins figée (Source/DSP/next)
 };
 
 constexpr int numAlgorithms = 2;
-constexpr const char* algorithmNames[numAlgorithms] = { "ONIRIQUE", "NEW" };   // NEW : l'algorithme de VOCALBOX
+constexpr const char* algorithmNames[numAlgorithms] = { "ONIRIQUE", "NEW" };
 
 /** Ce que doit savoir faire un algorithme de correction pour prendre place dans le plugin : mêmes réglages
     (EngineParams), même traitement en place, mêmes notes pour le vocodeur et mêmes mesures pour l'affichage.
@@ -42,28 +43,6 @@ public:
 };
 
 //==============================================================================
-/** Le moteur d'ONIRIQUE TUNER, tel quel. */
-class OniriqueAlgorithm final : public CorrectionAlgorithm
-{
-public:
-    static int latencyFor (double sampleRate, bool hq, int inputType) noexcept { return TuneEngine::latencyFor (sampleRate, hq, inputType); }
-
-    void prepare (double sampleRate) override { engine.prepare (sampleRate); }
-    void reset() noexcept override { engine.reset(); }
-    void setParams (const EngineParams& p) noexcept override { engine.setParams (p); }
-    int getLatencySamples() const noexcept override { return engine.getLatencySamples(); }
-    void process (float* const* channels, int numChannels, int numSamples) noexcept override { engine.process (channels, numChannels, numSamples); }
-
-    const NoteEvent* getNoteEvents() const noexcept override { return engine.getNoteEvents(); }
-    int getNumNoteEvents() const noexcept override { return engine.getNumNoteEvents(); }
-
-    bool popDisplayFrame (DisplayFrame& frame) noexcept override { return engine.popDisplayFrame (frame); }
-
-private:
-    TuneEngine engine;
-};
-
-//==============================================================================
 /** Le TUNER de VOCALBOX (Source/DSP/vocalbox, copie exacte du commit 77b3bf4), branché comme le branchait VOCALBOX.
 
     Adaptations par rapport au module TUNER de VOCALBOX (Source/DSP/ModularChain.h, classe Tuner) :
@@ -75,12 +54,13 @@ private:
       vocalbox/PitchCorrector.h) ; ONIRIQUE TUNER s'arrête à 0, d'où le réglage Snap Ahead : à Retune 0, Retune vaut
       -Snap Ahead pour ce moteur ;
     - comme dans VOCALBOX, une voix mono sur deux canaux (écart sous 1e-4) n'est accordée qu'une fois, puis recopiée. */
-class VocalBoxAlgorithm final : public CorrectionAlgorithm
+template <class Engine>
+class ForkedAlgorithm final : public CorrectionAlgorithm
 {
 public:
     static constexpr float maxSnapAheadMs = 3.0f;
 
-    static int latencyFor (double sampleRate, bool hq, int inputType) noexcept { return vocalbox::TuneEngine::latencyFor (sampleRate, hq, inputType); }
+    static int latencyFor (double sampleRate, bool hq, int inputType) noexcept { return Engine::latencyFor (sampleRate, hq, inputType); }
 
     /** Les réglages d'ONIRIQUE TUNER traduits pour le moteur de VOCALBOX. */
     static vocalbox::EngineParams translate (const EngineParams&) noexcept;
@@ -97,10 +77,14 @@ public:
     bool popDisplayFrame (DisplayFrame&) noexcept override;
 
 private:
-    vocalbox::TuneEngine engine;
+    Engine engine;
     bool monoRun = false;
     std::array<NoteEvent, TuneEngine::maxNoteEvents> noteEvents {};
     int numNoteEvents = 0;
 };
+
+/** ONIRIQUE : le TUNER de VOCALBOX. NEW : sa suite (Source/DSP/next), mêmes réglages. */
+using VocalBoxAlgorithm = ForkedAlgorithm<vocalbox::TuneEngine>;
+using NextAlgorithm = ForkedAlgorithm<next::TuneEngine>;
 
 } // namespace onirique::tune

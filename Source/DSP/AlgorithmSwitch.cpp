@@ -7,7 +7,7 @@ namespace onirique::tune
 {
 
 AlgorithmSwitch::AlgorithmSwitch()
-    : algorithms { &onirique, &vocalbox }
+    : algorithms { &vocalboxAlgorithm, &nextAlgorithm }
 {
 }
 
@@ -18,12 +18,9 @@ int AlgorithmSwitch::clampAlgorithm (int algorithm) noexcept
 
 int AlgorithmSwitch::latencyFor (double sampleRate, bool hq, int inputType, int algorithm) noexcept
 {
-    switch ((Algorithm) clampAlgorithm (algorithm))
-    {
-        case Algorithm::vocalbox: return VocalBoxAlgorithm::latencyFor (sampleRate, hq, inputType);
-        case Algorithm::onirique: break;
-    }
-    return OniriqueAlgorithm::latencyFor (sampleRate, hq, inputType);
+    if ((Algorithm) clampAlgorithm (algorithm) == Algorithm::next)
+        return NextAlgorithm::latencyFor (sampleRate, hq, inputType);
+    return VocalBoxAlgorithm::latencyFor (sampleRate, hq, inputType);
 }
 
 void AlgorithmSwitch::prepare (double sampleRate, int maxBlockSize)

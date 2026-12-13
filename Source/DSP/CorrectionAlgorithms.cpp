@@ -9,7 +9,8 @@ namespace onirique::tune
 static_assert (vocalbox::TuneEngine::maxNoteEvents <= TuneEngine::maxNoteEvents);
 static_assert (vocalbox::TuneEngine::maxChannels == TuneEngine::maxChannels);
 
-vocalbox::EngineParams VocalBoxAlgorithm::translate (const EngineParams& p) noexcept
+template <class Engine>
+vocalbox::EngineParams ForkedAlgorithm<Engine>::translate (const EngineParams& p) noexcept
 {
     vocalbox::EngineParams v;
     v.hq = p.hq;
@@ -54,21 +55,24 @@ vocalbox::EngineParams VocalBoxAlgorithm::translate (const EngineParams& p) noex
     return v;
 }
 
-void VocalBoxAlgorithm::prepare (double sampleRate)
+template <class Engine>
+void ForkedAlgorithm<Engine>::prepare (double sampleRate)
 {
     engine.prepare (sampleRate);
     monoRun = false;
     numNoteEvents = 0;
 }
 
-void VocalBoxAlgorithm::reset() noexcept
+template <class Engine>
+void ForkedAlgorithm<Engine>::reset() noexcept
 {
     engine.reset();
     monoRun = false;
     numNoteEvents = 0;
 }
 
-void VocalBoxAlgorithm::process (float* const* channels, int numChannels, int numSamples) noexcept
+template <class Engine>
+void ForkedAlgorithm<Engine>::process (float* const* channels, int numChannels, int numSamples) noexcept
 {
     // Comme le module TUNER de VOCALBOX : une voix mono sur deux canaux (ou presque, sous -80 dB d'écart) n'est accordée
     // qu'une fois puis recopiée ; si la stéréo revient, le canal droit reprend l'histoire du gauche.
@@ -97,7 +101,8 @@ void VocalBoxAlgorithm::process (float* const* channels, int numChannels, int nu
     }
 }
 
-bool VocalBoxAlgorithm::popDisplayFrame (DisplayFrame& frame) noexcept
+template <class Engine>
+bool ForkedAlgorithm<Engine>::popDisplayFrame (DisplayFrame& frame) noexcept
 {
     vocalbox::DisplayFrame f;
     if (! engine.popDisplayFrame (f))
@@ -112,5 +117,8 @@ bool VocalBoxAlgorithm::popDisplayFrame (DisplayFrame& frame) noexcept
     frame.voiced = f.voiced;
     return true;
 }
+
+template class ForkedAlgorithm<vocalbox::TuneEngine>;
+template class ForkedAlgorithm<next::TuneEngine>;
 
 } // namespace onirique::tune

@@ -29,12 +29,15 @@ set(ONIRIQUE_ALGORITHM_SOURCES
     ../Source/DSP/vocalbox/PitchDetector.cpp
     ../Source/DSP/vocalbox/PitchCorrector.cpp
     ../Source/DSP/vocalbox/TuneEngine.cpp
+    ../Source/DSP/next/PitchCorrector.cpp
+    ../Source/DSP/next/TuneEngine.cpp
     ../Source/DSP/CorrectionAlgorithms.cpp
     ../Source/DSP/AlgorithmSwitch.cpp)
 
 # vocalbox_equivalence : l'algorithme VOCALBOX doit sortir ce que sortait VOCALBOX (Tests/vocalbox_reference).
 # algorithm_switch_test : changer d'algorithme pendant la lecture (et --bench : coût par bloc).
-foreach(test vocalbox_equivalence algorithm_switch_test)
+# next_test : NEW face à ONIRIQUE (transitions, justesse, niveau).
+foreach(test vocalbox_equivalence algorithm_switch_test next_test)
     add_executable(${test} ${test}.cpp ${ONIRIQUE_ALGORITHM_SOURCES})
     target_include_directories(${test} PRIVATE ../Source)
     target_compile_definitions(${test} PRIVATE VOCALBOX_REFERENCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/vocalbox_reference")
