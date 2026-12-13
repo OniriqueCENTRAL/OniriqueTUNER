@@ -50,28 +50,30 @@ void TunerLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
 void TunerLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int width, int height, float sliderPos, float,
                                          float, juce::Slider::SliderStyle, juce::Slider& slider)
 {
+    // La glissière de la ligne de voix : un rail sombre, la braise qui le remplit, un bouton clair.
     const float centreY = (float) y + (float) height * 0.5f;
-    const auto slot = juce::Rectangle<float> ((float) x, centreY - 2.5f, (float) width, 5.0f);
+    const auto rail = juce::Rectangle<float> ((float) x, centreY - 3.0f, (float) width, 6.0f);
+    const bool on = slider.isEnabled(), hot = on && slider.isMouseOverOrDragging();
+    const bool bipolar = (bool) slider.getProperties().getWithDefault ("bipolar", false);
 
-    g.setColour (juce::Colours::black.withAlpha (0.75f));
-    g.fillRoundedRectangle (slot, 2.5f);
-    g.setColour (juce::Colours::white.withAlpha (0.06f));
-    g.drawLine (slot.getX() + 2.0f, slot.getBottom() + 0.5f, slot.getRight() - 2.0f, slot.getBottom() + 0.5f, 1.0f);
+    g.setColour (pal::ledOff);
+    g.fillRoundedRectangle (rail, 3.0f);
 
-    const auto filled = slot.reduced (1.0f).withRight (juce::jmax (slot.getX() + 1.0f, sliderPos));
-    g.setColour (pal::ember.withAlpha (slider.isEnabled() ? 1.0f : 0.4f));
-    g.fillRoundedRectangle (filled, 1.5f);
+    const float from = bipolar ? rail.getCentreX() : rail.getX();
+    const auto filled = juce::Rectangle<float>::leftTopRightBottom (juce::jmin (from, sliderPos), rail.getY(), juce::jmax (from, sliderPos), rail.getBottom());
+    if (filled.getWidth() > 0.5f)
+    {
+        g.setColour (pal::ember.withAlpha (0.25f));
+        g.fillRoundedRectangle (filled.expanded (0.0f, 3.0f), 6.0f);
+        g.setGradientFill (juce::ColourGradient (pal::bloodDeep, filled.getX(), 0.0f, pal::ember, filled.getRight(), 0.0f, false));
+        g.fillRoundedRectangle (filled, 3.0f);
+    }
 
-    const auto cap = juce::Rectangle<float> (12.0f, 20.0f).withCentre ({ sliderPos, centreY });
-    g.setColour (juce::Colours::black.withAlpha (0.6f));
-    g.fillRoundedRectangle (cap.translated (0.0f, 1.5f), 2.5f);
-    g.setGradientFill (juce::ColourGradient (pal::metalHi.brighter (slider.isMouseOverOrDragging() ? 0.3f : 0.15f), 0.0f, cap.getY(),
-                                             pal::metalLo.brighter (0.3f), 0.0f, cap.getBottom(), false));
-    g.fillRoundedRectangle (cap, 2.5f);
-    g.setColour (juce::Colours::black.withAlpha (0.8f));
-    g.drawRoundedRectangle (cap, 2.5f, 1.0f);
-    g.setColour (pal::bone.withAlpha (0.85f));
-    g.drawLine (cap.getCentreX(), cap.getY() + 4.0f, cap.getCentreX(), cap.getBottom() - 4.0f, 1.3f);
+    const juce::Point<float> thumb (sliderPos, centreY);
+    g.setColour (pal::ember.withAlpha (hot ? 0.4f : 0.22f));
+    g.fillEllipse (circle (thumb, 13.0f));
+    g.setColour (pal::bone);
+    g.fillEllipse (circle (thumb, 8.5f));
 }
 
 //==============================================================================

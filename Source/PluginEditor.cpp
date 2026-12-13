@@ -168,6 +168,48 @@ namespace
         Knob rate, depth, delay, onset, variation, amplitude, timbre;
     };
 
+    /** L'ouverture : un voile se retire de droite à gauche, rangée après rangée, une ligne de braise à son bord. */
+    class Curtain final : public juce::Component
+    {
+    public:
+        Curtain() { setInterceptsMouseClicks (false, false); }
+
+        /** Fait avancer l'ouverture ; se cache quand elle est finie. */
+        void advance (double seconds)
+        {
+            clock += seconds;
+            if (clock > 1.4)
+                setVisible (false);
+            else
+                repaint();
+        }
+
+        void paint (juce::Graphics& g) override
+        {
+            const float w = (float) getWidth();
+            const float rows[] = { 0.0f, 64.0f, 368.0f, 434.0f, (float) getHeight() };
+            for (int r = 0; r < 4; ++r)
+            {
+                const float t = juce::jlimit (0.0f, 1.0f, ((float) clock - 0.11f * (float) r) / 0.8f);
+                const float e = 1.0f - std::pow (1.0f - t, 3.0f);
+                const float edge = w * (1.0f - e);
+                const auto band = juce::Rectangle<float> (0.0f, rows[r], edge, rows[r + 1] - rows[r]);
+                g.setColour (pal::plateBottom);
+                g.fillRect (band);
+                if (t > 0.0f && t < 1.0f)
+                {
+                    g.setGradientFill (juce::ColourGradient (pal::ember.withAlpha (0.0f), edge - 60.0f, 0.0f, pal::ember.withAlpha (0.35f * (1.0f - t)), edge, 0.0f, false));
+                    g.fillRect (band.withLeft (edge - 60.0f).withRight (edge));
+                    g.setColour (pal::emberHot.withAlpha (1.0f - t));
+                    g.fillRect (juce::Rectangle<float> (edge - 1.0f, rows[r], 2.0f, rows[r + 1] - rows[r]));
+                }
+            }
+        }
+
+    private:
+        double clock = 0.0;
+    };
+
     /** Couvre l'interface quand le panneau VIBRATO est ouvert : un clic à côté le referme. */
     class ClickCatcher final : public juce::Component
     {
@@ -197,8 +239,7 @@ public:
           tracking (p.apvts, ids::tracking, "Tracking"),
           retune (p.apvts, ids::retune, "Retune Speed"),
           flex (p.apvts, ids::flex, "Flex-Tune"),
-          sustain (p.apvts, ids::sustain, "Sustain", true),
-          vibrato (p.apvts, ids::vibrato, "Natural Vibrato", true),
+          vibrato (p.apvts, ids::vibrato, "Nat. Vibrato", true),
           mix (p.apvts, ids::mix, "Mix"),
           snapAhead (p.apvts, ids::snapAhead, "Snap Ahead"),
           vibratoButton (p.apvts.getRawParameterValue (ids::vibOn)),
@@ -222,14 +263,12 @@ public:
         scaleAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, ids::scale, scaleBox);
         voicingAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, ids::voicing, voicingBox);
 
-        for (auto* child : std::initializer_list<juce::Component*> { &dial, &trace, &modeSwitch, &latency, &power, &hardTuneButton, &inputBox, &keyBox, &scaleBox,
+        for (auto* child : std::initializer_list<juce::Component*> { &trace, &modeSwitch, &latency, &power, &hardTuneButton, &inputBox, &keyBox, &scaleBox,
                                                                       &notes, &formantButton, &throat, &transpose, &detune, &vocoderButton,
-                                                                      &voicingBox, &blend, &tracking, &retune, &flex, &sustain, &vibrato, &snapAhead, &mix,
+                                                                      &voicingBox, &blend, &tracking, &retune, &flex, &vibrato, &snapAhead, &mix,
                                                                       &algorithmSwitch })
             addAndMakeVisible (child);
-        // Les deux algorithmes (ONIRIQUE et NEW) partent du TUNER de VOCALBOX : Sustain n'y agit pas, SNAP AHEAD remplace Amount.
-        sustain.setEnabled (false);
-        sustain.setAlpha (0.4f);
+        // Les deux algorithmes (ONIRIQUE et NEW) partent du TUNER de VOCALBOX : Sustain n'y agit pas et n'a plus de curseur.
 
         algorithmSwitch.setTooltip (juce::String::fromUTF8 ("Algorithme de correction. ONIRIQUE : la correction du TUNER de VOCALBOX, la plus proche d'Auto-Tune Pro à Retune 0. "
                                                             "NEW : la même, avec des changements de note en douceur et une voix moins figée. "
@@ -242,6 +281,7 @@ public:
         addChildComponent (vibratoPanel);
         vibratoButton.onClick = [this] { showVibrato (! vibratoPanel.isVisible()); };
         catcher.onClick = [this] { showVibrato (false); };
+        addAndMakeVisible (curtain);
 
         // Fin du nom ONIRIQUE Tuner dans l'en-tête : les touches ne vont pas plus à gauche.
         brandRight = brandX + juce::GlyphArrangement::getStringWidth (fonts->displayFont (15.0f, 0.14f), "ONIRIQUE") + 10.0f
@@ -258,13 +298,13 @@ public:
         onirique::tune::DisplayFrame frame;
         while (tuner.popDisplayFrame (frame))
         {
-            dial.push (frame);
             trace.push (frame);
         }
 
-        dial.tick (seconds);
         trace.setNoteMask (tuner.getNoteMask());
-        trace.tick();
+        trace.tick (seconds);
+        if (curtain.isVisible())
+            curtain.advance (seconds);
         notes.refresh();
 
         const double ms = tuner.getLatencyMs();
@@ -293,7 +333,7 @@ public:
             }
         }
 
-        const auto setLive = [] (Knob& knob, bool live)
+        const auto setLive = [] (juce::Component& knob, bool live)
         {
             if (live != knob.isEnabled())
             {
@@ -305,8 +345,7 @@ public:
 
         // Les réglages du vocodeur s'éclairent quand il est en marche.
         const bool vocoding = tuner.isVocoderOn();
-        dial.setVocoder (vocoding);
-        dial.setFlex (natural ? tuner.getFlex() : 0.0f);
+        trace.setVocoder (vocoding);
         if (vocoding != blend.isEnabled())
         {
             blend.setEnabled (vocoding);
@@ -378,44 +417,51 @@ private:
         vibratoPanel.setTopLeftPosition (x, vibratoButton.getBottom() - 2);
     }
 
+    // Les quatre colonnes du bas : SOURCE, NOTES, TIMBRE, VOCODER.
+    static constexpr int columnX[] = { 34, 274, 514, 754 }, columnW = 212;
+
     void layout()
     {
         // En-tête
         power.setBounds (868, 17, 72, 32);   // la place du bouton ⋯ (couleur de l'interface) à droite
         latency.setBounds (738, 17, 122, 32);
         modeSwitch.setBounds (590, 17, 140, 32);
-        algorithmSwitch.setBounds (34, 17, 236, 32);   // au-dessus de la colonne SOURCE
+        algorithmSwitch.setBounds (34, 17, 236, 32);
+
+        // La ligne de voix, au cœur
+        trace.setBounds (18, 76, 964, 284);
+
+        // Les curseurs de la correction
+        {
+            const int width = (932 - 5 * 28) / 6;
+            int x = 34;
+            for (juce::Component* fader : { &tracking, &retune, &flex, &vibrato, &snapAhead, &mix })
+            {
+                fader->setBounds (x, 378, width, 38);
+                x += width + 28;
+            }
+        }
 
         // SOURCE
-        inputBox.setBounds (34, 110, 236, 32);
-        keyBox.setBounds (34, 180, 84, 32);
-        scaleBox.setBounds (126, 180, 144, 32);
-        notes.setBounds (34, 250, 236, 84);
+        inputBox.setBounds (columnX[0], 466, columnW, 30);
+        keyBox.setBounds (columnX[0], 530, 78, 30);
+        scaleBox.setBounds (columnX[0] + 86, 530, columnW - 86, 30);
 
-        // Centre
-        dial.setBounds (362, 72, 276, 276);
+        // NOTES
+        notes.setBounds (columnX[1], 466, columnW, 94);
 
         // TIMBRE
-        formantButton.setBounds (730, 106, 236, 32);
-        throat.setBounds (728, 146, 78, 98);
-        transpose.setBounds (809, 146, 78, 98);
-        detune.setBounds (890, 146, 78, 98);
+        formantButton.setBounds (columnX[2], 466, columnW, 30);
+        throat.setBounds (columnX[2], 506, columnW, 34);
+        transpose.setBounds (columnX[2], 546, columnW, 34);
+        detune.setBounds (columnX[2], 586, columnW, 34);
 
         // VOCODER
-        vocoderButton.setBounds (730, 268, 120, 32);
-        voicingBox.setBounds (858, 268, 108, 32);
-        blend.setBounds (732, 310, 234, 26);
+        vocoderButton.setBounds (columnX[3], 466, 104, 30);
+        voicingBox.setBounds (columnX[3] + 108, 466, columnW - 108, 30);
+        blend.setBounds (columnX[3], 506, columnW, 34);
 
-        trace.setBounds (18, 356, 964, 112);
-
-        // Rangée du bas
-        tracking.setBounds (24, 500, 104, 120);
-        retune.setBounds (140, 482, 150, 156);
-        flex.setBounds (294, 482, 150, 156);
-        sustain.setBounds (448, 482, 150, 156);
-        vibrato.setBounds (602, 482, 150, 156);
-        snapAhead.setBounds (764, 500, 104, 120);
-        mix.setBounds (874, 500, 104, 120);
+        curtain.setBounds (0, 0, baseWidth, baseHeight);
     }
 
     void drawBackground (juce::Graphics& g) const
@@ -424,22 +470,18 @@ private:
         drawFaceplate (g, bounds, brushed);
 
         // la marque est dans la barre « Nuit » au-dessus
-
         groove (g, 0.0f, 64.0f, bounds.getRight(), 64.0f);
+        groove (g, 18.0f, 434.0f, 982.0f, 434.0f);
 
-        // SOURCE, à gauche
-        sectionTitle (g, "INPUT TYPE", 34.0f, 92.0f, 270.0f);
-        sectionTitle (g, "KEY", 34.0f, 164.0f, 118.0f);
-        sectionTitle (g, "SCALE", 126.0f, 164.0f, 270.0f);
-        sectionTitle (g, "NOTES", 34.0f, 234.0f, 270.0f);
-        groove (g, 300.0f, 76.0f, 300.0f, 340.0f);
-
-        // TIMBRE et VOCODER, à droite
-        groove (g, 700.0f, 76.0f, 700.0f, 340.0f);
-        sectionTitle (g, "TIMBRE", 730.0f, 92.0f, 966.0f);
-        sectionTitle (g, "VOCODER", 730.0f, 254.0f, 966.0f);
-
-        groove (g, 18.0f, 476.0f, 982.0f, 476.0f);
+        const char* titles[] = { "INPUT TYPE", "NOTES", "TIMBRE", "VOCODER" };
+        for (int i = 0; i < 4; ++i)
+        {
+            sectionTitle (g, titles[i], (float) columnX[i], 452.0f, (float) (columnX[i] + columnW));
+            if (i > 0)
+                groove (g, (float) columnX[i] - 14.0f, 446.0f, (float) columnX[i] - 14.0f, 620.0f);
+        }
+        sectionTitle (g, "KEY", (float) columnX[0], 516.0f, (float) columnX[0] + 78.0f);
+        sectionTitle (g, "SCALE", (float) columnX[0] + 86.0f, 516.0f, (float) (columnX[0] + columnW));
     }
 
     OniriqueTunerProcessor& tuner;
@@ -451,7 +493,6 @@ private:
     float backgroundScale = 0.0f;
     std::atomic<float>* formant = nullptr;
 
-    TunerDial dial;
     PitchTrace trace;
     ChoiceSwitch modeSwitch, algorithmSwitch;
     Chip latency;
@@ -460,15 +501,16 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> inputAttachment, keyAttachment, scaleAttachment;
     NoteGrid notes;
     LedButton formantButton;
-    Knob throat, transpose, detune;
+    Fader throat, transpose, detune;
     LedButton vocoderButton;
     juce::ComboBox voicingBox;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> voicingAttachment;
     Fader blend;
-    Knob tracking, retune, flex, sustain, vibrato, mix, snapAhead;
+    Fader tracking, retune, flex, vibrato, mix, snapAhead;
     VibratoButton vibratoButton;
     ClickCatcher catcher;
     VibratoPanel vibratoPanel;
+    Curtain curtain;
     float brandRight = 300.0f;
 };
 

@@ -109,7 +109,7 @@ int main (int argc, char** argv)
         }
     }
 
-    editor->setSize (juce::roundToInt (OniriqueTunerEditor::baseWidth * scale), juce::roundToInt (OniriqueTunerEditor::baseHeight * scale));
+    editor->setSize (juce::roundToInt (OniriqueTunerEditor::baseWidth * scale), juce::roundToInt ((OniriqueTunerEditor::baseHeight + 50) * scale));   // + la barre « Nuit » au-dessus de la façade
 
     // option « vibrato » : le panneau VIBRATO ouvert, comme après un clic sur sa touche
     if (options.contains ("vibrato"))

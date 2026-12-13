@@ -111,12 +111,16 @@ void Knob::paint (juce::Graphics& g)
 }
 
 //==============================================================================
-Fader::Fader (juce::AudioProcessorValueTreeState& state, const juce::String& parameterId, const juce::String& labelToUse)
+Fader::Fader (juce::AudioProcessorValueTreeState& state, const juce::String& parameterId, const juce::String& labelToUse, bool bipolar)
     : label (labelToUse),
       attachment (state, parameterId, slider)
 {
     slider.setSliderStyle (juce::Slider::LinearHorizontal);
     slider.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+    slider.setVelocityModeParameters (0.25, 1, 0.0, true, juce::ModifierKeys::shiftModifier);   // Maj : réglage fin
+    if (auto* parameter = state.getParameter (parameterId))
+        slider.setDoubleClickReturnValue (true, parameter->convertFrom0to1 (parameter->getDefaultValue()));
+    slider.getProperties().set ("bipolar", bipolar);
     slider.setTitle (label);
     slider.onValueChange = [this] { repaint(); };
     slider.addMouseListener (this, false);
@@ -125,17 +129,18 @@ Fader::Fader (juce::AudioProcessorValueTreeState& state, const juce::String& par
 
 void Fader::resized()
 {
-    slider.setBounds (getLocalBounds().withTrimmedLeft (52).withTrimmedRight (48));
+    slider.setBounds (getLocalBounds().withTrimmedTop (16));
 }
 
 void Fader::paint (juce::Graphics& g)
 {
-    const auto bounds = getLocalBounds().toFloat();
-    ink (g, label.toUpperCase(), bounds.withWidth (52.0f), juce::Justification::centredLeft, 10.0f, slider.isMouseOverOrDragging() ? 0.95f : 0.68f);
+    const auto top = getLocalBounds().toFloat().withHeight (16.0f);
+    const bool hot = isEnabled() && slider.isMouseOverOrDragging();
+    ink (g, label.toUpperCase(), top, juce::Justification::centredLeft, 10.0f, hot ? 0.95f : 0.62f);
 
-    g.setColour (pal::mist.withAlpha (0.82f));
-    g.setFont (fonts->monoFont (11.0f));
-    g.drawText (slider.getTextFromValue (slider.getValue()), bounds.withTrimmedLeft (bounds.getWidth() - 46.0f), juce::Justification::centredRight, false);
+    g.setColour (pal::emberHot.withAlpha (hot ? 1.0f : 0.85f));
+    g.setFont (fonts->monoFont (12.0f));
+    g.drawText (slider.getTextFromValue (slider.getValue()), top, juce::Justification::centredRight, false);
 }
 
 //==============================================================================

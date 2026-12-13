@@ -7,39 +7,9 @@ namespace onirique::ui
 {
 
 //==============================================================================
-/** Le cadran de l'accordeur, sous verre : la note visée en grand, une échelle de -50 à +50 cents, l'aiguille de la
-    voix chantée et le témoin de ce que le plugin en fait (l'arc de braise entre les deux est la correction).
+/** La ligne de voix, au cœur de l'interface : la hauteur chantée et la hauteur corrigée défilent de droite à
+    gauche sur les lignes des notes de la gamme, un bloc sous chaque note tenue, la note visée en grand.
     Au repos, le sigil en filigrane. */
-class TunerDial final : public juce::Component
-{
-public:
-    TunerDial();
-
-    void push (const tune::DisplayFrame&);
-    void tick (double seconds);
-
-    /** Vocodeur en marche : l'afficheur montre la note MIDI tirée de la voix. */
-    void setVocoder (bool isOn) noexcept { vocoderOn = isOn; }
-
-    /** Flex-Tune (0 à 1) : ses crochets bornent sur l'échelle la zone où la voix est corrigée. */
-    void setFlex (float amount) noexcept { flex = amount; }
-
-    void paint (juce::Graphics&) override;
-
-private:
-    Fonts fonts;
-    juce::Image sigil;
-
-    bool vocoderOn = false;
-    float flex = 0.0f;
-    float inMidi = 60.0f, outMidi = 60.0f, noteMidi = 60.0f;
-    float needle = 0.0f, tuned = 0.0f;   // écarts affichés (demi-tons), avec l'inertie d'une aiguille
-    float presence = 0.0f;
-    double silentFor = 10.0, clock = 0.0;
-};
-
-//==============================================================================
-/** Courbe défilante sous verre : la hauteur chantée et la hauteur corrigée, sur les lignes des notes de la gamme. */
 class PitchTrace final : public juce::Component
 {
 public:
@@ -47,7 +17,10 @@ public:
 
     void push (const tune::DisplayFrame&);
     void setNoteMask (std::uint16_t mask);
-    void tick();
+    void tick (double seconds);
+
+    /** Vocodeur en marche : la note affichée est la note MIDI tirée de la voix. */
+    void setVocoder (bool isOn) noexcept { vocoderOn = isOn; }
 
     void paint (juce::Graphics&) override;
 
@@ -55,11 +28,18 @@ private:
     static constexpr int capacity = 1536;      // un peu plus de 4 secondes
 
     Fonts fonts;
+    juce::Image sigil;
     std::array<float, capacity> in {}, out {};  // 0 = pas de voix
     int head = 0;
     float low = 53.5f, high = 66.5f;            // notes visibles en bas et en haut
     std::uint16_t noteMask = 0x0fff;
-    bool dirty = true;
+
+    bool vocoderOn = false;
+    float inNow = 60.0f, outNow = 60.0f, noteNow = 60.0f;
+    float presence = 0.0f;
+    double silentFor = 10.0;
+    int shownNote = -1;
+    float noteAge = 1.0f;                       // secondes depuis le dernier changement de note (son entrée animée)
 };
 
 } // namespace onirique::ui

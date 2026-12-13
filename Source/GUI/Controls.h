@@ -35,16 +35,18 @@ private:
 };
 
 //==============================================================================
-/** Curseur horizontal relié à un paramètre : nom, glissière gravée, valeur. */
+/** Curseur horizontal relié à un paramètre : le nom et la valeur au-dessus, la glissière dessous.
+    Double-clic : valeur par défaut ; Maj : réglage fin. `bipolar` remplit depuis le milieu. */
 class Fader final : public juce::Component
 {
 public:
-    Fader (juce::AudioProcessorValueTreeState&, const juce::String& parameterId, const juce::String& label);
+    Fader (juce::AudioProcessorValueTreeState&, const juce::String& parameterId, const juce::String& label, bool bipolar = false);
 
     void paint (juce::Graphics&) override;
     void resized() override;
     void mouseEnter (const juce::MouseEvent&) override { repaint(); }
     void mouseExit (const juce::MouseEvent&) override { repaint(); }
+    void enablementChanged() override { repaint(); }
 
 private:
     Fonts fonts;
