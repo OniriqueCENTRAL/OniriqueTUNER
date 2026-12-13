@@ -125,6 +125,16 @@ int main (int argc, char** argv)
         };
         openVibrato (*editor);
     }
+    // option « ouverture=0.4 » : une interface tout juste ouverte, photographiée pendant son ouverture (en secondes)
+    for (const auto& option : options)
+    {
+        if (option.startsWith ("ouverture="))
+        {
+            editor.reset (plugin->createEditor());
+            editor->setSize (juce::roundToInt (OniriqueTunerEditor::baseWidth * scale), juce::roundToInt ((OniriqueTunerEditor::baseHeight + 50) * scale));
+            dynamic_cast<OniriqueTunerEditor*> (editor.get())->refreshDisplays (option.fromFirstOccurrenceOf ("=", false, false).getDoubleValue());
+        }
+    }
     const auto image = editor->createComponentSnapshot (editor->getLocalBounds(), true, 1.0f);
 
     juce::File file = juce::File::getCurrentWorkingDirectory().getChildFile (argv[1]);

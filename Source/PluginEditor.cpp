@@ -437,7 +437,7 @@ private:
             int x = 34;
             for (juce::Component* fader : { &tracking, &retune, &flex, &vibrato, &snapAhead, &mix })
             {
-                fader->setBounds (x, 378, width, 38);
+                fader->setBounds (x, 376, width, 40);
                 x += width + 28;
             }
         }
@@ -452,14 +452,14 @@ private:
 
         // TIMBRE
         formantButton.setBounds (columnX[2], 466, columnW, 30);
-        throat.setBounds (columnX[2], 506, columnW, 34);
-        transpose.setBounds (columnX[2], 546, columnW, 34);
-        detune.setBounds (columnX[2], 586, columnW, 34);
+        throat.setBounds (columnX[2], 502, columnW, 40);
+        transpose.setBounds (columnX[2], 542, columnW, 40);
+        detune.setBounds (columnX[2], 582, columnW, 40);
 
         // VOCODER
         vocoderButton.setBounds (columnX[3], 466, 104, 30);
         voicingBox.setBounds (columnX[3] + 108, 466, columnW - 108, 30);
-        blend.setBounds (columnX[3], 506, columnW, 34);
+        blend.setBounds (columnX[3], 502, columnW, 40);
 
         curtain.setBounds (0, 0, baseWidth, baseHeight);
     }

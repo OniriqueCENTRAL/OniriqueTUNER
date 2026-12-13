@@ -110,7 +110,9 @@ void PitchTrace::paint (juce::Graphics& g)
 
     {
         juce::Graphics::ScopedSaveState clip (g);
-        g.reduceClipRegion (bounds.toNearestInt());
+        juce::Path glassShape;   // les coins arrondis du verre restent visibles sous le fondu
+        glassShape.addRoundedRectangle (bounds.reduced (1.0f), 9.0f);
+        g.reduceClipRegion (glassShape);
 
         const float labelWidth = 44.0f;
         const auto plot = bounds.withTrimmedLeft (labelWidth).reduced (0.0f, 14.0f);

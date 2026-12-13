@@ -52,7 +52,7 @@ void TunerLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int wi
 {
     // La glissière de la ligne de voix : un rail sombre, la braise qui le remplit, un bouton clair.
     const float centreY = (float) y + (float) height * 0.5f;
-    const auto rail = juce::Rectangle<float> ((float) x, centreY - 3.0f, (float) width, 6.0f);
+    const auto rail = juce::Rectangle<float> ((float) x - 11.0f, centreY - 3.0f, (float) width + 22.0f, 6.0f);   // jusqu'aux bords, sous le bouton
     const bool on = slider.isEnabled(), hot = on && slider.isMouseOverOrDragging();
     const bool bipolar = (bool) slider.getProperties().getWithDefault ("bipolar", false);
 
@@ -71,9 +71,9 @@ void TunerLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int wi
 
     const juce::Point<float> thumb (sliderPos, centreY);
     g.setColour (pal::ember.withAlpha (hot ? 0.4f : 0.22f));
-    g.fillEllipse (circle (thumb, 13.0f));
+    g.fillEllipse (circle (thumb, 11.0f));
     g.setColour (pal::bone);
-    g.fillEllipse (circle (thumb, 8.5f));
+    g.fillEllipse (circle (thumb, 7.5f));
 }
 
 //==============================================================================
