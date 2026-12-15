@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 3.22)
 
+# Mac : binaire universel (Intel + Apple Silicon) et version minimale de macOS, à définir avant project().
+# Sans cible, le plugin ne se charge que sur la version de macOS de la machine qui compile, ou une plus récente.
+set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
+set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "")
+
 project(OniriqueTuner VERSION 1.4.2)
 
 # Windows : le runtime C++ À L'INTÉRIEUR du plugin (/MT). Sinon le plugin utilise le MSVCP140.dll déjà chargé par le
